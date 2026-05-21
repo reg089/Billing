@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Secure School Billing | UGX · Student Records</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+* {margin: 0;padding: 0;box-sizing: border-box;font-family: system-ui, 'Segoe UI', 'Inter', 'Roboto', sans-serif;}
+body {background: #f0f3f8;padding: 1.5rem;color: #0f172a;}
+
+/* Login Modal */
+.modal-overlay {
+    position: fixed;top: 0;left: 0;width: 100%;height: 100%;
+    background: rgba(0, 0, 0, 0.7);backdrop-filter: blur(5px);
+    display: flex;align-items: center;justify-content: center;z-index: 2000;
+}
+.login-card {
+    background: white;max-width: 400px;width: 90%;padding: 2rem;
+    border-radius: 32px;box-shadow: 0 20px 35px rgba(0,0,0,0.2);text-align: center;
+}
+.login-card h2 {margin-bottom: 1rem;color: #14532d;}
+.login-card input {width: 100%;padding: 12px;margin: 1rem 0;border-radius: 40px;border: 1px solid #cbd5e1;font-size: 1rem;}
+.login-card button {background: #14532d;color: white;border: none;padding: 10px 20px;border-radius: 40px;width: 100%;font-weight: bold;cursor: pointer;}
+.login-card button:hover {background: #166534;}
+.error-msg {color: #b91c1c;margin-top: 8px;font-size: 0.8rem;}
+
+.container {max-width: 1500px;margin: 0 auto;display: none;}
+.header {display: flex;justify-content: space-between;align-items: center;flex-wrap: wrap;gap: 1rem;margin-bottom: 1.8rem;}
+h1 {font-size: 1.8rem;font-weight: 700;background: linear-gradient(135deg, #14532d, #1e3a8a);background-clip: text;-webkit-background-clip: text;color: transparent;display: flex;align-items: center;gap: 8px;}
+.action-buttons {display: flex;gap: 0.75rem;flex-wrap: wrap;align-items: center;}
+.sync-status {font-size: 0.8rem;color: #14532d;font-weight: 500;}
+button {background: white;border: 1px solid #e2e8f0;padding: 0.5rem 1rem;border-radius: 40px;font-weight: 500;font-size: 0.85rem;cursor: pointer;transition: all 0.15s ease;}
+button:hover {transform: translateY(-1px);box-shadow: 0 4px 12px rgba(0,0,0,0.08);}
+button.primary {background: #14532d;color: white;border: none;box-shadow: 0 2px 5px rgba(0,0,0,0.1);}
+button.primary:hover {background: #166534;}
+button.danger {background: #fee2e2;color: #b91c1c;border-color: #fecaca;}
+button.danger:hover {background: #fecaca;}
+button.outline {background: transparent;border: 1px solid #cbd5e1;}
+.summary-cards {display: flex;gap: 1.5rem;flex-wrap: wrap;margin-bottom: 2rem;}
+.card {background: white;border-radius: 24px;padding: 1.2rem 1.8rem;flex: 1;min-width: 180px;box-shadow: 0 4px 12px rgba(0,0,0,0.03);border: 1px solid #e2edf2;}
+.card h3 {font-size: 0.8rem;font-weight: 500;text-transform: uppercase;letter-spacing: 0.5px;color: #2d4a22;margin-bottom: 0.5rem;}
+.card.amount {font-size: 1.8rem;font-weight: 700;color: #0f172a;}
+.dashboard {display: flex;flex-wrap: wrap;gap: 1.8rem;}
+.students-panel {flex: 1.2;min-width: 300px;background: white;border-radius: 28px;padding: 1.2rem;border: 1px solid #e2edf2;box-shadow: 0 8px 20px rgba(0,0,0,0.02);height: fit-content;}
+.detail-panel {flex: 2.5;min-width: 340px;background: white;border-radius: 28px;padding: 1.2rem 1.5rem;border: 1px solid #e2edf2;}
+.panel-title {font-size: 1.2rem;font-weight: 600;margin-bottom: 1rem;display: flex;align-items: center;gap: 0.5rem;border-left: 4px solid #14532d;padding-left: 0.75rem;}
+.search-box {margin-bottom: 1.2rem;width: 100%;}
+.search-box input {width: 100%;padding: 0.7rem 1rem;border-radius: 40px;border: 1px solid #cbd5e1;font-size: 0.85rem;background: #ffffff;outline: none;}
+.search-box input:focus {border-color: #14532d;box-shadow: 0 0 0 3px rgba(20,83,45,0.15);}
+.student-list {display: flex;flex-direction: column;gap: 0.7rem;max-height: 55vh;overflow-y: auto;padding-right: 4px;}
+.student-item {background: #fafcff;border-radius: 20px;padding: 0.7rem;display: flex;align-items: center;gap: 12px;border: 1px solid #e9edf2;cursor: pointer;transition: all 0.15s;}
+.student-item:hover {background: #f1f5f9;}
+.student-item.selected {background: #eef4ea;border-left: 5px solid #14532d;}
+.student-avatar {width: 48px;height: 48px;border-radius: 50%;object-fit: cover;background: #e4e9f0;flex-shrink: 0;border: 1px solid #cfdec5;}
+.student-info {flex: 1;}
+.student-info h4 {font-size: 0.95rem;font-weight: 600;}
+.student-info p {font-size: 0.7rem;color: #4a5b3c;}
+.balance-badge {font-weight: 700;font-size: 0.8rem;background: white;padding: 0.2rem 0.6rem;border-radius: 30px;white-space: nowrap;}
+.form-row {display: flex;flex-wrap: wrap;gap: 0.8rem;margin-bottom: 1rem;align-items: flex-end;}
+.form-group {flex: 1;min-width: 120px;}
+label {font-size: 0.7rem;font-weight: 500;text-transform: uppercase;color: #2b4b1e;display: block;}
+input, select {width: 100%;padding: 0.6rem 0.8rem;border-radius: 16px;border: 1px solid #cbd5e1;background: white;font-size: 0.85rem;margin-top: 4px;}
+input:focus, select:focus {outline: none;border-color: #14532d;box-shadow: 0 0 0 3px rgba(20,83,45,0.15);}
+.fee-table,.payment-table {width: 100%;border-collapse: collapse;font-size: 0.8rem;margin-top: 0.5rem;}
+.fee-table th,.payment-table th {text-align: left;padding: 0.5rem 0.2rem;border-bottom: 1px solid #e2e8f0;color: #2b4b1e;}
+.fee-table td,.payment-table td {padding: 0.6rem 0.2rem;border-bottom: 1px solid #f1f5f9;}
+.delete-icon {color: #b91c1c;cursor: pointer;background: none;border: none;font-size: 1.2rem;}
+.delete-icon:hover {color: #dc2626;}
+.empty-message {color: #8ba17a;font-size: 0.8rem;padding: 1rem 0;text-align: center;}
+hr {margin: 1rem 0;border-color: #e2edf2;}
+.notification {position: fixed;bottom: 20px;right: 20px;background: #1e293b;color: white;padding: 0.6rem 1.2rem;border-radius: 40px;font-size: 0.8rem;z-index: 1000;opacity: 0;transition: 0.2s;pointer-events: none;}
+.method-mtn{background:#ffe6cc;color:#cc7b00;padding:2px 8px;border-radius:30px;font-size:0.7rem;}
+.method-airtel{background:#ffe0f0;color:#b3005e;padding:2px 8px;border-radius:30px;font-size:0.7rem;}
+.method-cash{background:#e0f2e9;color:#0e6b3e;padding:2px 8px;border-radius:30px;font-size:0.7rem;}
+.method-bank{background:#e6f0fa;color:#0066b3;padding:2px 8px;border-radius:30px;font-size:0.7rem;}
+
+/* Print styles */
+@media print {
+    body { background: white; padding: 0; margin: 0; }
+  .action-buttons,.students-panel,.search-box,.header.action-buttons,.summary-cards,.notification { display: none!important; }
+}
+</style>
+</head>
+<body>
+
+<!-- PASSWORD MODAL -->
+<div id="authModal" class="modal-overlay">
+    <div class="login-card">
+        <h2>🔐 School Billing System</h2>
+        <p style="margin-bottom: 0.5rem;">Enter password to access</p>
+        <input type="password" id="password" placeholder="Enter password" autocomplete="off">
+        <button id="loginBtn">LOGIN</button>
+        <p id="message" class="error-msg"></p>
+    </div>
+</div>
+
+<div class="container" id="appContainer">
+    <div class="header">
+        <h1>📚 Rukungiri Sports Billing System <span style="font-size: 1rem;">🇺🇬 UGX</span></h1>
+        <div class="action-buttons">
+            <span id="syncStatus" class="sync-status">☁️ Connecting...</span>
+            <input type="file" id="excelFile" accept=".xlsx,.xls" hidden>
+            <button id="importBtn">📁 Import Excel</button>
+            <button id="exportExcelBtn" class="outline">📊 Export Excel</button>
+            <button id="printBtn" class="outline">🖨️ Print Report</button>
+            <button id="logoutBtn" class="outline">Logout</button>
+            <button id="clearAllBtn" class="danger">🗑️ Clear All</button>
+        </div>
+    </div>
+
+    <div class="summary-cards">
+        <div class="card"><h3>💰 Total Collected (UGX)</h3><div class="amount" id="totalCollected">UGX 0</div></div>
+        <div class="card"><h3>📌 Total Pending (UGX)</h3><div class="amount" id="totalPending">UGX 0</div></div>
+        <div class="card"><h3>🎓 Active Students</h3><div class="amount" id="studentCount">0</div></div>
+    </div>
+
+    <div class="dashboard">
+        <div class="students-panel">
+            <div class="panel-title">👥 Students</div>
+            <div class="search-box">
+                <input type="text" id="searchStudentInput" placeholder="🔍 Search by name or class..." autocomplete="off">
+            </div>
+            <div id="studentListContainer" class="student-list"></div>
+            <hr>
+            <div style="margin-top: 1rem;">
+                <div style="font-weight: 500; margin-bottom: 0.5rem;">➕ Add New Student</div>
+                <div class="form-row">
+                    <div class="form-group"><label>Full Name</label><input type="text" id="studentName" placeholder="e.g., Nakato Grace"></div>
+                    <div class="form-group"><label>Class / Grade</label><input type="text" id="studentClass" placeholder="Senior 2"></div>
+                    <div style="flex: 0.3;">
+                        <button id="addStudentBtn" class="primary" style="width:100%; margin-top: 1.4rem;">Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-panel" id="detailPanel">
+            <div class="panel-title">📋 Student Profile & Billing</div>
+            <div id="selectedStudentView">
+                <div class="empty-message" style="padding: 2rem;">👈 Select a student from the list to manage fees, payments</div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="notificationToast" class="notification">✅ Action completed</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ========== PASTE YOUR FIREBASE CONFIG HERE ========== */
+const firebaseConfig = {
+  apiKey: "AIzaSyCdirNElI9jmhlGhOmEg4UkhdmHhzprjyw",
+  authDomain: "billing-system-27bc6.firebaseapp.com",
+  projectId: "billing-system-27bc6",
+  storageBucket: "billing-system-27bc6.firebasestorage.app",
+  messagingSenderId: "852317046663",
+  appId: "1:852317046663:web:45cff5ac469552228b3522",
+  measurementId: "G-PZPXML3Y49"
+};
+/* ===================================================== */
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const docRef = doc(db, "school", "billingData");
+
+const APP_PASSWORD = "12345";
+let schoolData = {students: []};
+let searchQuery = "";
+let selectedStudentId = null;
+
+/* ===== AUTH ===== */
+function checkPassword(){
+    let userPassword = document.getElementById("password").value;
+    if(userPassword === APP_PASSWORD){
+        sessionStorage.setItem('loggedIn', 'true');
+        document.getElementById("authModal").style.display = "none";
+        document.getElementById("appContainer").style.display = "block";
+        initApp();
+    } else {
+        document.getElementById("message").innerHTML = "❌ Incorrect password. Try again";
+    }
+}
+
+function logout(){
+    sessionStorage.removeItem('loggedIn');
+    location.reload();
+}
+
+window.onload = function(){
+    if(sessionStorage.getItem('loggedIn') === 'true'){
+        document.getElementById("authModal").style.display = "none";
+        document.getElementById("appContainer").style.display = "block";
+        initApp();
+    }
+    document.getElementById("password").addEventListener("keypress", e => {
+        if(e.key === "Enter") checkPassword();
+    });
+}
+
+/* ===== FIREBASE SYNC ===== */
+function initApp(){
+    onSnapshot(docRef, (docSnap) => {
+        if(docSnap.exists()){
+            schoolData = docSnap.data();
+        } else {
+            // First time setup
+            schoolData = {students: []};
+            saveToCloud();
+        }
+        document.getElementById('syncStatus').textContent = "☁️ Synced";
+        updateSummary();
+        renderStudentList();
+        if(selectedStudentId) selectStudent(selectedStudentId);
+    }, () => {
+        document.getElementById('syncStatus').textContent = "❌ Offline";
+    });
+}
+
+async function saveToCloud(){
+    document.getElementById('syncStatus').textContent = "☁️ Saving...";
+    await setDoc(docRef, schoolData);
+    document.getElementById('syncStatus').textContent = "☁️ Synced";
+}
+
+/* ===== APP LOGIC - unchanged except save/load ===== */
+function formatUGX(amount) {
+    return 'UGX ' + amount.toLocaleString('en-UG', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+function genId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 8); }
+function getDefaultAvatar(name = "Student") {
+    const initial = name? name.charAt(0).toUpperCase() : 'S';
+    return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23cbd5a0'/%3E%3Ctext x='50' y='67' font-size='44' text-anchor='middle' fill='%233b5e2b' font-weight='bold'%3E${initial}%3C/text%3E%3C/svg%3E`;
+}
+
+function totalFeesAmount(student) {
+    return student.fees.reduce((sum, f) => sum + (typeof f.amount === 'number'? f.amount : parseFloat(f.amount) || 0), 0);
+}
+function totalPaymentsAmount(student) {
+    return student.payments.reduce((sum, p) => sum + (typeof p.amount === 'number'? p.amount : parseFloat(p.amount) || 0), 0);
+}
+function getBalance(student) {
+    return totalFeesAmount(student) - totalPaymentsAmount(student);
+}
+
+function updateSummary() {
+    let collected = 0, pending = 0;
+    schoolData.students.forEach(s => {
+        collected += totalPaymentsAmount(s);
+        pending += getBalance(s);
+    });
+    document.getElementById('totalCollected').innerHTML = formatUGX(collected);
+    document.getElementById('totalPending').innerHTML = formatUGX(pending);
+    document.getElementById('studentCount').innerText = schoolData.students.length;
+}
+
+function filterStudents() {
+    if (!searchQuery.trim()) return schoolData.students;
+    const q = searchQuery.trim().toLowerCase();
+    return schoolData.students.filter(s => s.name.toLowerCase().includes(q) || s.className.toLowerCase().includes(q));
+}
+
+function renderStudentList() {
+    const container = document.getElementById('studentListContainer');
+    const filtered = filterStudents();
+    if (filtered.length === 0) {
+        container.innerHTML = '<div class="empty-message">No matching students.<br>Adjust search or add new.</div>';
+        return;
+    }
+    container.innerHTML = '';
+    filtered.forEach(student => {
+        const balance = getBalance(student);
+        const div = document.createElement('div');
+        div.className = `student-item ${selectedStudentId === student.id? 'selected' : ''}`;
+        div.innerHTML = `
+            <img class="student-avatar" src="${student.photo || getDefaultAvatar(student.name)}" onerror="this.src='${getDefaultAvatar(student.name)}'">
+            <div class="student-info">
+                <h4>${student.name}</h4>
+                <p>${student.className}</p>
+            </div>
+            <div class="balance-badge">${formatUGX(balance)}</div>
+        `;
+        div.onclick = () => selectStudent(student.id);
+        container.appendChild(div);
+    });
+}
+
+function selectStudent(id) {
+    selectedStudentId = id;
+    renderStudentList();
+    const student = schoolData.students.find(s => s.id === id);
+    if (!student) return;
+
+    document.getElementById('selectedStudentView').innerHTML = `
+        <div style="font-weight:600;font-size:1.1rem;">${student.name} - ${student.className}</div>
+        <div style="margin:1rem 0;">Balance: <strong>${formatUGX(getBalance(student))}</strong></div>
+
+        <h4>Fees</h4>
+        <table class="fee-table">
+        <thead><tr><th>Description</th><th>Amount</th><th>Date</th><th></th></tr></thead>
+        <tbody>${student.fees.map(f => `<tr><td>${f.description}</td><td>${formatUGX(f.amount)}</td><td>${f.date}</td><td><button class="delete-icon" data-type="fee" data-sid="${student.id}" data-id="${f.id}">×</button></td></tr>`).join('') || '<tr><td colspan="4" class="empty-message">No fees</td></tr>'}</tbody>
+        </table>
+
+        <div class="form-row" style="margin-top:1rem;">
+            <div class="form-group"><label>Description</label><input type="text" id="feeDesc"></div>
+            <div class="form-group"><label>Amount</label><input type="number" id="feeAmount"></div>
+            <div class="form-group"><label>Date</label><input type="date" id="feeDate"></div>
+            <div><button class="primary" id="addFeeBtn" style="margin-top:1.4rem;">Add Fee</button></div>
+        </div>
+
+        <hr>
+
+        <h4>Payments</h4>
+        <table class="payment-table">
+        <thead><tr><th>Amount</th><th>Method</th><th>Date</th><th>Note</th><th></th></tr></thead>
+        <tbody>${student.payments.map(p => `<tr><td>${formatUGX(p.amount)}</td><td><span class="method-${p.method || 'cash'}">${(p.method || 'cash').toUpperCase()}</span></td><td>${p.date}</td><td>${p.note||''}</td><td><button class="delete-icon" data-type="payment" data-sid="${student.id}" data-id="${p.id}">×</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-message">No payments</td></tr>'}</tbody>
+        </table>
+
+        <div class="form-row" style="margin-top:1rem;">
+            <div class="form-group"><label>Amount</label><input type="number" id="payAmount"></div>
+            <div class="form-group"><label>Method</label><select id="payMethod"><option value="cash">Cash</option><option value="mtn">MTN</option><option value="airtel">Airtel</option><option value="bank">Bank</option></select></div>
+            <div class="form-group"><label>Date</label><input type="date" id="payDate"></div>
+            <div class="form-group"><label>Note</label><input type="text" id="payNote"></div>
+            <div><button class="primary" id="addPayBtn" style="margin-top:1.4rem;">Add Payment</button></div>
+        </div>
+    `;
+
+    document.getElementById('addFeeBtn').onclick = () => addFee(student.id);
+    document.getElementById('addPayBtn').onclick = () => addPayment(student.id);
+    document.querySelectorAll('.delete-icon').forEach(btn => {
+        btn.onclick = (e) => {
+            const type = e.target.dataset.type;
+            if(type === 'fee') deleteFee(e.target.dataset.sid, e.target.dataset.id);
+            else deletePayment(e.target.dataset.sid, e.target.dataset.id);
+        };
+    });
+}
+
+async function addStudent() {
+    const name = document.getElementById('studentName').value.trim();
+    const className = document.getElementById('studentClass').value.trim();
+    if (!name ||!className) return showNotification('Fill all fields');
+    schoolData.students.push({id: genId(), name, className, photo: getDefaultAvatar(name), fees: [], payments: []});
+    document.getElementById('studentName').value = '';
+    document.getElementById('studentClass').value = '';
+    await saveToCloud();
+    showNotification('Student added');
+}
+
+async function addFee(sid) {
+    const s = schoolData.students.find(x => x.id === sid);
+    const desc = document.getElementById('feeDesc').value.trim();
+    const amt = parseFloat(document.getElementById('feeAmount').value);
+    const date = document.getElementById('feeDate').value;
+    if (!desc ||!amt ||!date) return showNotification('Fill all fields');
+    s.fees.push({id: genId(), description: desc, amount: amt, date});
+    await saveToCloud();
+    selectStudent(sid);
+    showNotification('Fee added');
+}
+
+async function addPayment(sid) {
+    const s = schoolData.students.find(x => x.id === sid);
+    const amt = parseFloat(document.getElementById('payAmount').value);
+    const method = document.getElementById('payMethod').value;
+    const date = document.getElementById('payDate').value;
+    const note = document.getElementById('payNote').value.trim();
+    if (!amt ||!date) return showNotification('Fill amount and date');
+    s.payments.push({id: genId(), amount: amt, method, date, note});
+    await saveToCloud();
+    selectStudent(sid);
+    showNotification('Payment added');
+}
+
+async function deleteFee(sid, fid) {
+    const s = schoolData.students.find(x => x.id === sid);
+    s.fees = s.fees.filter(f => f.id!== fid);
+    await saveToCloud();
+    selectStudent(sid);
+}
+
+async function deletePayment(sid, pid) {
+    const s = schoolData.students.find(x => x.id === sid);
+    s.payments = s.payments.filter(p => p.id!== pid);
+    await saveToCloud();
+    selectStudent(sid);
+}
+
+function showNotification(msg) {
+    const toast = document.getElementById('notificationToast');
+    toast.textContent = msg;
+    toast.style.opacity = '1';
+    setTimeout(() => toast.style.opacity = '0', 2000);
+}
+
+/* ===== EVENT LISTENERS ===== */
+document.getElementById('loginBtn').onclick = checkPassword;
+document.getElementById('addStudentBtn').onclick = addStudent;
+document.getElementById('searchStudentInput').oninput = e => {
+    searchQuery = e.target.value;
+    renderStudentList();
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('excelFile').click();
+document.getElementById('printBtn').onclick = () => window.print();
+document.getElementById('logoutBtn').onclick = logout;
+document.getElementById('clearAllBtn').onclick = async () => {
+    if(confirm('Clear all data? This cannot be undone.')){
+        schoolData = {students: []};
+        await saveToCloud();
+        selectedStudentId = null;
+        document.getElementById('selectedStudentView').innerHTML = '<div class="empty-message" style="padding: 2rem;">👈 Select a student</div>';
+    }
+};
+
+/* ===== PRINT REPORT - unchanged ===== */
+function printReport() {
+    let totalFees = 0, totalPaid = 0;
+    let rows = schoolData.students.map(s => {
+        let fees = totalFeesAmount(s);
+        let paid = totalPaymentsAmount(s);
+        let bal = fees - paid;
+        totalFees += fees;
+        totalPaid += paid;
+        return `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.className}</td>
+            <td>${formatUGX(fees)}</td>
+            <td>${formatUGX(paid)}</td>
+            <td>${formatUGX(bal)}</td>
+        </tr>`;
+    }).join('');
+
+    let printWindow = window.open('', '', 'height=700,width=900');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>School Billing Report</title>
+            <style>
+                body {font-family: Arial, sans-serif; padding: 20px;}
+                h2 {text-align: center; margin-bottom: 20px;}
+                table {width: 100%; border-collapse: collapse; margin-bottom: 20px;}
+                th, td {border: 1px solid #ddd; padding: 8px; text-align: left;}
+                th {background: #14532d; color: white;}
+              .summary {font-weight: bold; font-size: 1.1rem;}
+                @media print { button {display:none;} }
+            </style>
+        </head>
+        <body>
+            <h2>Rukungiri Sports Billing System - Report</h2>
+            <p>Generated: ${new Date().toLocaleString()}</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Class</th>
+                        <th>Total Fees</th>
+                        <th>Total Paid</th>
+                        <th>Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows}
+                </tbody>
+                <tfoot>
+                    <tr class="summary">
+                        <td colspan="2">TOTALS</td>
+                        <td>${formatUGX(totalFees)}</td>
+                        <td>${formatUGX(totalPaid)}</td>
+                        <td>${formatUGX(totalFees - totalPaid)}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <button onclick="window.print()">Print</button>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+}
+window.printReport = printReport;
+
+/* ===== IMPORT/EXPORT - now uses Firestore data ===== */
+document.getElementById('excelFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async function(ev) {
+        const data = new Uint8Array(ev.target.result);
+        const wb = XLSX.read(data, {type: 'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(ws);
+
+        let studentsAdded = 0;
+        let feesAdded = 0;
+        let paymentsAdded = 0;
+
+        json.forEach(row => {
+            if (!row.Name) return;
+
+            let student = schoolData.students.find(s =>
+                s.name.toLowerCase() === row.Name.toString().toLowerCase() &&
+                s.className.toLowerCase() === (row.Class || '').toString().toLowerCase()
+            );
+
+            if (!student) {
+                student = {
+                    id: genId(),
+                    name: row.Name,
+                    className: row.Class || '',
+                    photo: getDefaultAvatar(row.Name),
+                    fees: [],
+                    payments: []
+                };
+                schoolData.students.push(student);
+                studentsAdded++;
+            }
+
+            if (row.FeeDesc && row.FeeAmount) {
+                student.fees.push({
+                    id: genId(),
+                    description: row.FeeDesc,
+                    amount: parseFloat(row.FeeAmount) || 0,
+                    date: row.FeeDate || new Date().toISOString().split('T')[0]
+                });
+                feesAdded++;
+            }
+
+            if (row.PayAmount) {
+                student.payments.push({
+                    id: genId(),
+                    amount: parseFloat(row.PayAmount) || 0,
+                    method: (row.PayMethod || 'cash').toLowerCase(),
+                    date: row.PayDate || new Date().toISOString().split('T')[0],
+                    note: row.PayNote || ''
+                });
+                paymentsAdded++;
+            }
+        });
+
+        await saveToCloud();
+        showNotification(`Imported: ${studentsAdded} students, ${feesAdded} fees, ${paymentsAdded} payments`);
+    };
+    reader.readAsArrayBuffer(file);
+});
+
+document.getElementById('exportExcelBtn').onclick = () => {
+    const data = schoolData.students.map(s => ({
+        Name: s.name,
+        Class: s.className,
+        TotalFees: totalFeesAmount(s),
+        TotalPaid: totalPaymentsAmount(s),
+        Balance: getBalance(s)
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Students');
+    XLSX.writeFile(wb, 'SchoolBilling.xlsx');
+};
+</script>
+</body>
+</html>
